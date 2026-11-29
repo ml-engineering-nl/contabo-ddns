@@ -4,7 +4,7 @@
 # comes from the matching standalone component. Rust 1.99 links musl itself.
 # ring still compiles C, and cc looks up <arch>-linux-musl-gcc for this target.
 # BuildKit sets TARGETARCH to amd64 or arm64.
-FROM dhi.io/rust:1.100.1-debian13-dev@sha256:4c36b24d5083521841459eadd0feffa469536da37528587bc2965895247f9556 AS builder
+FROM dhi.io/rust:1.100.1-debian13-dev@sha256:7c8a57719799fd203cc2887743ee721a42241986d67def92bc6712de4f21ad81 AS builder
 ARG TARGETARCH
 # dependency-updates.yml moves these pins to the apt candidate in the builder.
 RUN apt-get update \
