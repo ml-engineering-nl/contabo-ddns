@@ -4,7 +4,7 @@
 # comes from the matching standalone component. Rust 1.99 links musl itself.
 # ring still compiles C, and cc looks up <arch>-linux-musl-gcc for this target.
 # BuildKit sets TARGETARCH to amd64 or arm64.
-FROM dhi.io/rust:1.100.1-debian13-dev@sha256:7c8a57719799fd203cc2887743ee721a42241986d67def92bc6712de4f21ad81 AS builder
+FROM dhi.io/rust:1.100.1-debian13-dev@sha256:68e28f6689b36433d848c0ad43d9dd7e56d5e8eb36848999f680c032594f310b AS builder
 ARG TARGETARCH
 # dependency-updates.yml moves these pins to the apt candidate in the builder.
 RUN apt-get update \
@@ -63,7 +63,7 @@ RUN rust_target="$(cat /etc/rust-target)" \
 # Runtime image. dependency-updates.yml refreshes this tag and its manifest-list digest.
 # Docker Hardened Image static, Debian 13. nonroot is uid 65532.
 # The image has CA certificates and no shell.
-FROM dhi.io/static:20250419-debian13@sha256:1295ce0b300e0972ee6034f75f2161a629c12d760526f2e029528416dec2f96e
+FROM dhi.io/static:20250419-debian13@sha256:a8b4393a4c9022a9cd165ccb713bb5bb9cd6c847e5e93015c9b37c82cd6ef83c
 COPY --from=builder /out/contabo-ddns /usr/local/bin/contabo-ddns
 COPY --from=builder --chown=65532:65532 /var/log/contabo-ddns /var/log/contabo-ddns
 USER 65532:65532
