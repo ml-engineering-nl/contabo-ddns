@@ -6,7 +6,7 @@ description = "Update Contabo DNS A records and firewall source IPs"
 publish = false
 
 [dependencies]
-flexi_logger = "=0.31.10"
+flexi_logger = "=0.32.0"
 hickory-resolver = { version = "=0.26.4", default-features = false, features = ["system-config", "tokio"] }
 log = "=0.4.35"
 reqwest = { version = "=0.13.5", default-features = false, features = ["blocking", "rustls-no-provider"] }
