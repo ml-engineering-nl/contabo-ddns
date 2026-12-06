@@ -2,7 +2,7 @@
 # Docker Hardened Image (debian13 dev) and its manifest-list digest.
 # That image ships rustc and cargo, not rustup. The musl standard library
 # comes from the matching standalone component. Rust 1.99 links musl itself.
-# ring still compiles C, and cc looks up <arch>-linux-musl-gcc for this target.
+# aws-lc-sys still compiles C, and cc looks up <arch>-linux-musl-gcc for this target.
 # BuildKit sets TARGETARCH to amd64 or arm64.
 FROM dhi.io/rust:1.100.1-debian13-dev@sha256:68e28f6689b36433d848c0ad43d9dd7e56d5e8eb36848999f680c032594f310b AS builder
 ARG TARGETARCH
