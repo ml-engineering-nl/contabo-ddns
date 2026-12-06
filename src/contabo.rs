@@ -137,8 +137,8 @@ fn assemble(
 fn build_client(roots: crate::config::TlsRoots, local: Option<IpAddr>) -> Result<Client, Error> {
     use crate::config::TlsRoots;
     // reqwest 0.13 with rustls-no-provider panics unless a process-wide provider
-    // is installed. ring keeps the static musl image off aws-lc.
-    let _ = rustls::crypto::ring::default_provider().install_default();
+    // is installed. aws-lc-rs supports post-quantum key exchange (X25519MLKEM768).
+    let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
     let mut builder = Client::builder()
         .user_agent("contabo-ddns")
         .timeout(HTTP_TIMEOUT)
