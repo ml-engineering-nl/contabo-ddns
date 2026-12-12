@@ -171,7 +171,7 @@ jobs:
           dhi_token() {
             local repo="$1"
             local body token
-            body="$(curl -fsSL --user "${DOCKERHUB_USERNAME}:${DOCKERHUB_TOKEN}" \
+            body="$(curl -fsSL --retry 5 --retry-delay 5 --retry-all-errors --user "${DOCKERHUB_USERNAME}:${DOCKERHUB_TOKEN}" \
               "https://dhi.io/token?service=registry.docker.io&scope=repository:${repo}:pull")" || return 1
             token="$(printf '%s\n' "$body" | jq -r '.token // .access_token // empty')" || return 1
             if [ -z "$token" ] || [ "$token" = "null" ]; then
@@ -183,14 +183,14 @@ jobs:
             local repo="$1"
             local tag="$2"
             local token="$3"
-            curl -fsSL -D - -o /dev/null \
+            curl -fsSL --retry 5 --retry-delay 5 --retry-all-errors -D - -o /dev/null \
               -H "Authorization: Bearer ${token}" \
               -H "Accept: application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json" \
               "https://dhi.io/v2/${repo}/manifests/${tag}" \
               | tr -d '\r' | awk 'tolower($1)=="docker-content-digest:" { print $2; exit }'
           }
           channel_toml="$(mktemp)"
-          curl -fsSL "https://static.rust-lang.org/dist/channel-rust-stable.toml" -o "$channel_toml"
+          curl -fsSL --retry 5 --retry-delay 5 --retry-all-errors "https://static.rust-lang.org/dist/channel-rust-stable.toml" -o "$channel_toml"
           rust_version="$(awk '
             $0 == "[pkg.rust]" { in_rust = 1; next }
             in_rust && /^version = / { gsub(/"/, "", $3); print $3; exit }
@@ -379,7 +379,7 @@ jobs:
             echo "::error::dhi.io token request failed for static"
             exit 1
           }
-          tags_json="$(curl -fsSL \
+          tags_json="$(curl -fsSL --retry 5 --retry-delay 5 --retry-all-errors \
             -H "Authorization: Bearer ${static_token}" \
             "https://dhi.io/v2/static/tags/list?n=1000")" || {
             echo "::error::Could not list dhi.io/static tags"

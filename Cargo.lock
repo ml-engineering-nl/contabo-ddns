@@ -137,7 +137,7 @@ dependencies = [
 
 [[package]]
 name = "contabo-ddns"
-version = "0.1.36"
+version = "0.1.37"
 dependencies = [
  "flexi_logger",
  "hickory-resolver",
