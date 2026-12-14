@@ -4,7 +4,7 @@
 # comes from the matching standalone component. Rust 1.99 links musl itself.
 # aws-lc-sys still compiles C, and cc looks up <arch>-linux-musl-gcc for this target.
 # BuildKit sets TARGETARCH to amd64 or arm64.
-FROM dhi.io/rust:1.100.1-debian13-dev@sha256:be876bf6f84dfbb4f18d5843a75e8f567e974ab68cdf3f6658d049ca174dad3c AS builder
+FROM dhi.io/rust:1.100.1-debian13-dev@sha256:5744f28141ccfd5fcd69731d68139d2958f517f5e4d6c3c85a97cd2937b9879d AS builder
 ARG TARGETARCH
 # dependency-updates.yml moves these pins to the apt candidate in the builder.
 RUN apt-get update \
