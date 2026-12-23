@@ -1,6 +1,6 @@
 [package]
 name = "contabo-ddns"
-version = "0.1.47"
+version = "0.1.48"
 edition = "2024"
 description = "Update Contabo DNS A records and firewall source IPs"
 publish = false
@@ -15,7 +15,7 @@ serde = { version = "=1.0.230", features = ["derive"] }
 serde_json = "=1.0.157"
 signal-hook = "=0.4.6"
 tokio = { version = "=1.55.0", default-features = false, features = ["rt-multi-thread", "time"] }
-uuid = { version = "=1.29.3", features = ["v4"] }
+uuid = { version = "=1.30.0", features = ["v4"] }
 webpki-root-certs = "=1.0.12"
 
 [profile.release]
