@@ -9,7 +9,8 @@ on:
 # GITHUB_TOKEN is only for GHCR. Docker Hub uses DOCKERHUB_USERNAME and DOCKERHUB_TOKEN.
 # After the image smoke test, the app creates or updates GitHub Release v<version>.
 # dev keeps it a prerelease. main marks it as the latest release.
-# The notes are regenerated from commits since the previous tag on every publish.
+# The notes are regenerated on every publish. scripts/release-notes.py adds the packages,
+# toolchain, and base images that changed since the previous release in the same channel.
 permissions: {}
 
 jobs:
@@ -450,6 +451,14 @@ jobs:
           private-key: ${{ secrets.PIPELINE_APP_PRIVATE_KEY }}
           permission-contents: write
 
+      # The release notes compare this commit with the previous release tag.
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.build-and-push.outputs.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
       - name: Create or update GitHub release
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
@@ -484,6 +493,14 @@ jobs:
             -f tag_name="$tag" \
             -f target_commitish="$SHA")"
           generated_body="$(jq -r '.body // empty' <<<"$generated" | grep -v 'chore: bump patch version to ' || true)"
+          pull_requests="$(grep -v '^\*\*Full Changelog\*\*' <<<"$generated_body" || true)"
+          full_changelog="$(grep '^\*\*Full Changelog\*\*' <<<"$generated_body" || true)"
+
+          # The image is already published, so a problem here must not block the release.
+          if ! details="$(python3 scripts/release-notes.py "$tag" "$SHA")"; then
+            echo "::warning::Could not list package updates; publishing shorter release notes."
+            details=""
+          fi
 
           {
             echo "Image for \`${VERSION}\` from \`${branch}\`."
@@ -495,7 +512,11 @@ jobs:
             echo
             echo "Both copies are signed by the deploy workflow through Sigstore. Verify with \`cosign verify\`."
             echo
-            printf '%s\n' "$generated_body"
+            for section in "$pull_requests" "$details" "$full_changelog"; do
+              if [ -n "$section" ]; then
+                printf '%s\n\n' "$section"
+              fi
+            done
           } > release-notes.md
 
           if [ -n "$release_id" ]; then
