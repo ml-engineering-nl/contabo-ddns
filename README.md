@@ -345,7 +345,7 @@ cargo audit
 
 ### Release workflow
 
-Pushes to `main` and `dev` publish multi-architecture images to Docker Hub and GHCR. Each `dev` publish gets a numbered `<version>-beta.N` prerelease and moves the `beta` tag. Main releases move `latest`. The workflow creates or updates GitHub Release `v<version>` on the built commit and regenerates release notes; the automatic patch-bump commit is omitted from the notes.
+Pushes to `main` and `dev` publish multi-architecture images to Docker Hub and GHCR. Each `dev` publish gets a numbered `<version>-beta.N` prerelease and moves the `beta` tag. Main releases move `latest`. The workflow creates or updates GitHub Release `v<version>` on the built commit and regenerates release notes; the automatic patch-bump commit is omitted from the notes. `scripts/release-notes.py` adds the Rust crates, toolchain, base images, and builder packages that changed since the previous release in the same channel.
 
 Set `DOCKERHUB_USERNAME` as a variable and `DOCKERHUB_TOKEN` as a secret with write access on the repository or its `main` and `dev` environments. The workflow also uses those credentials to pull base images from `dhi.io`; `GITHUB_TOKEN` handles GHCR access. Each registry copy is signed with the deploy workflow's GitHub Actions identity.
 
