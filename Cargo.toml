@@ -1,6 +1,6 @@
 [package]
 name = "contabo-ddns"
-version = "0.1.54"
+version = "0.1.55"
 edition = "2024"
 description = "Update Contabo DNS A records and firewall source IPs"
 publish = false
