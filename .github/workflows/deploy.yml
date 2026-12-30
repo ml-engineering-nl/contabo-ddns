@@ -13,6 +13,13 @@ on:
 # toolchain, and base images that changed since the previous release in the same channel.
 permissions: {}
 
+# One at a time per branch: `beta` and `latest` are moving tags, and with two builds at once the older one can
+# set its image last. Of the runs that wait, GitHub keeps only the newest; on dev that one builds everything
+# merged until then.
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   prepare:
     runs-on: ubuntu-latest
@@ -38,31 +45,6 @@ jobs:
         with:
           fetch-depth: 0
           token: ${{ steps.app-token.outputs.token }}
-
-      - name: Detect automated dependency update
-        id: change_source
-        run: |
-          dependency_update=false
-          echo "Event: ${{ github.event_name }}"
-
-          for offset in $(seq 0 5); do
-            subject="$(git show -s --format=%s "HEAD~${offset}" 2>/dev/null)" || break
-            echo "Commit at HEAD~${offset}: ${subject:-[empty]}"
-
-            if [ "$subject" = 'chore: update dependencies (automated)' ]; then
-              dependency_update=true
-              break
-            fi
-            if [ "$subject" = 'chore: update dependencies (automated, major)' ]; then
-              break
-            fi
-            if [[ ! "$subject" =~ ^chore:\ bump\ patch\ version\ to\ .*\ \[skip\ ci\]$ ]]; then
-              break
-            fi
-          done
-
-          echo "dependency_update=${dependency_update}" >> "$GITHUB_OUTPUT"
-          echo "Automated dependency update (non-major)? ${dependency_update}"
 
       - name: Install Rust
         if: github.ref_name == 'dev'
@@ -133,6 +115,21 @@ jobs:
             exit 0
           done
 
+      # On what is built, not on the commit that started the run: dev can have newer work by now. Only an automated
+      # update may go on to main by itself. Other work on dev, also when it waited there already, goes to main in
+      # a pull request.
+      - name: Detect automated dependency update
+        id: change_source
+        run: |
+          dependency_update=false
+          if [ "$GITHUB_REF_NAME" = 'dev' ]; then
+            git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
+            if .github/scripts/only-automated-updates.sh origin/main HEAD; then
+              dependency_update=true
+            fi
+          fi
+          echo "dependency_update=${dependency_update}" >> "$GITHUB_OUTPUT"
+
       - name: Read version
         id: meta
         run: |
@@ -153,6 +150,8 @@ jobs:
     needs: prepare
     runs-on: ${{ matrix.runner }}
     environment: ${{ github.ref_name }}
+    # The next deploy waits for this one, so a run that hangs must end.
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
@@ -573,20 +572,22 @@ jobs:
         env:
           VERSION: ${{ needs.build-and-push.outputs.version }}
           APP_SLUG: ${{ steps.app-token.outputs.app-slug }}
+          # Only what was built here: what came to dev since then has a run of its own.
+          BUILT: ${{ needs.build-and-push.outputs.sha }}
         run: |
           git config user.name "${APP_SLUG}[bot]"
           git config user.email "${APP_SLUG}[bot]@users.noreply.github.com"
           git fetch origin main dev
-          AHEAD=$(git rev-list --count origin/main..origin/dev)
+          AHEAD=$(git rev-list --count "origin/main..$BUILT")
           if [ "$AHEAD" -eq 0 ]; then
-            echo "dev is not ahead of main; skipping push."
+            echo "This build is not ahead of main; skipping push."
             exit 0
           fi
           git checkout -B main origin/main
-          if git merge --ff-only origin/dev; then
-            echo "Fast-forwarded main to dev."
+          if git merge --ff-only "$BUILT"; then
+            echo "Fast-forwarded main to this build."
           else
-            git merge origin/dev -m "chore: promote dev to main after successful deploy (v${VERSION})"
+            git merge "$BUILT" -m "chore: promote dev to main after successful deploy (v${VERSION})"
           fi
           git push origin main
 
